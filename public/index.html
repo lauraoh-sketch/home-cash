@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laura 가계부</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ── 사이드바 ── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">💰</span>
+      <span class="logo-text">Laura 가계부</span>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-page="dashboard">📊 대시보드</button>
+      <button class="nav-btn" data-page="transactions">📋 거래 내역</button>
+      <button class="nav-btn" data-page="budget">🎯 예산 관리</button>
+      <button class="nav-btn" data-page="assets">🏦 자산 현황</button>
+      <button class="nav-btn" data-page="stats">📈 통계</button>
+      <button class="nav-btn" data-page="settings">⚙️ 설정</button>
+    </nav>
+    <div class="month-selector">
+      <button id="prevMonth">‹</button>
+      <span id="currentMonthLabel"></span>
+      <button id="nextMonth">›</button>
+    </div>
+  </aside>
+
+  <!-- ── 메인 콘텐츠 ── -->
+  <main class="content">
+
+    <!-- 대시보드 -->
+    <section id="page-dashboard" class="page active">
+      <h1 class="page-title">대시보드</h1>
+      <div class="summary-cards">
+        <div class="card card-income">
+          <div class="card-label">이번 달 수입</div>
+          <div class="card-amount" id="dash-income">₩0</div>
+        </div>
+        <div class="card card-expense">
+          <div class="card-label">이번 달 지출</div>
+          <div class="card-amount" id="dash-expense">₩0</div>
+        </div>
+        <div class="card card-balance">
+          <div class="card-label">잔액</div>
+          <div class="card-amount" id="dash-balance">₩0</div>
+        </div>
+        <div class="card card-budget">
+          <div class="card-label">예산 달성률</div>
+          <div class="card-amount" id="dash-budget-rate">-</div>
+        </div>
+      </div>
+      <div class="section-box" id="budget-progress-section">
+        <h2>카테고리별 예산 현황</h2>
+        <div id="budget-progress-list"></div>
+      </div>
+      <div class="section-box">
+        <h2>최근 거래</h2>
+        <div id="recent-transactions"></div>
+      </div>
+    </section>
+
+    <!-- 거래 내역 -->
+    <section id="page-transactions" class="page">
+      <div class="page-header">
+        <h1 class="page-title">거래 내역</h1>
+        <button class="btn-primary" id="openAddModal">+ 거래 추가</button>
+      </div>
+      <div class="filter-bar">
+        <select id="filterType">
+          <option value="">전체</option>
+          <option value="income">수입</option>
+          <option value="expense">지출</option>
+        </select>
+        <input type="text" id="filterSearch" placeholder="검색..." />
+      </div>
+      <div class="section-box" style="padding:0;overflow:hidden">
+        <div class="table-wrap">
+          <table id="transactions-table">
+            <thead>
+              <tr>
+                <th>날짜</th><th>구분</th><th>카테고리</th><th>금액</th><th>메모</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="transactions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="export-bar">
+        <button class="btn-outline" id="exportExcel">📥 Excel 다운로드</button>
+      </div>
+    </section>
+
+    <!-- 예산 관리 -->
+    <section id="page-budget" class="page">
+      <h1 class="page-title">예산 관리</h1>
+      <div class="section-box">
+        <h2>카테고리별 월 예산 설정</h2>
+        <div id="budget-form-list"></div>
+        <button class="btn-primary" id="saveBudgets" style="margin-top:1rem">저장</button>
+      </div>
+    </section>
+
+    <!-- 자산 현황 -->
+    <section id="page-assets" class="page">
+      <div class="page-header">
+        <h1 class="page-title">자산 현황</h1>
+        <button class="btn-primary" id="openAssetModal">+ 자산 추가</button>
+      </div>
+      <div class="summary-cards">
+        <div class="card card-income">
+          <div class="card-label">총 자산</div>
+          <div class="card-amount" id="asset-total">₩0</div>
+        </div>
+        <div class="card card-expense">
+          <div class="card-label">총 부채</div>
+          <div class="card-amount" id="asset-debt">₩0</div>
+        </div>
+        <div class="card card-balance">
+          <div class="card-label">순 자산</div>
+          <div class="card-amount" id="asset-net">₩0</div>
+        </div>
+      </div>
+      <div class="section-box" style="padding:0;overflow:hidden">
+        <div class="asset-tabs">
+          <button class="asset-tab active" data-filter="all">전체</button>
+          <button class="asset-tab" data-filter="asset">자산</button>
+          <button class="asset-tab" data-filter="debt">부채</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>날짜</th><th>자산명</th><th>유형</th><th>금액</th><th>메모</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="assets-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 통계 -->
+    <section id="page-stats" class="page">
+      <h1 class="page-title">통계</h1>
+      <div class="charts-grid">
+        <div class="section-box">
+          <h2>지출 카테고리 비율</h2>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+        <div class="section-box">
+          <h2>월별 수입/지출 추이</h2>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 설정 -->
+    <section id="page-settings" class="page">
+      <h1 class="page-title">설정</h1>
+      <div class="section-box">
+        <h2>내 정보</h2>
+        <div class="form-group">
+          <label>이름</label>
+          <input type="text" id="setting-name" placeholder="이름" />
+        </div>
+        <div class="form-group">
+          <label>월 수입</label>
+          <input type="text" id="setting-income" placeholder="0" class="amt-input" />
+        </div>
+        <div class="form-group">
+          <label>목표 저축액</label>
+          <input type="text" id="setting-saving-goal" placeholder="0" class="amt-input" />
+        </div>
+        <button class="btn-primary" id="saveSettings">저장</button>
+      </div>
+
+      <!-- 카테고리 관리 -->
+      <div class="section-box">
+        <h2>카테고리 관리</h2>
+        <div id="category-tree"></div>
+        <div class="add-category-form" style="margin-top:1.25rem">
+          <input type="text" id="newCatName" placeholder="새 카테고리 이름" />
+          <select id="newCatType">
+            <option value="expense">지출</option>
+            <option value="income">수입</option>
+            <option value="both">공통</option>
+          </select>
+          <select id="newCatParent">
+            <option value="">대분류로 추가</option>
+          </select>
+          <input type="color" id="newCatColor" value="#6366f1" />
+          <button class="btn-primary" id="addCategory">추가</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ── 거래 추가/수정 모달 ── -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">거래 추가</h3>
+      <button class="modal-close" id="closeModal">✕</button>
+    </div>
+    <form id="transaction-form">
+      <input type="hidden" id="edit-id" />
+      <div class="form-group">
+        <label>구분</label>
+        <div class="type-toggle">
+          <button type="button" class="toggle-btn active" data-type="expense">지출</button>
+          <button type="button" class="toggle-btn" data-type="income">수입</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>날짜</label>
+        <input type="date" id="form-date" required />
+      </div>
+      <div class="form-group">
+        <label>카테고리</label>
+        <div class="cat-double-select">
+          <select id="form-parent-cat" required></select>
+          <select id="form-sub-cat"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>금액</label>
+        <div class="amt-wrap">
+          <input type="text" id="form-amount" placeholder="0" required class="amt-input" />
+          <span class="amt-unit">원</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>메모</label>
+        <input type="text" id="form-memo" placeholder="선택 사항" />
+      </div>
+      <!-- 저축/투자 선택 시 자산 연동 -->
+      <div id="savings-link-box" class="savings-link hidden">
+        <label class="checkbox-label">
+          <input type="checkbox" id="link-asset-check" />
+          자산 목록에도 추가하기
+        </label>
+        <div id="savings-asset-fields" class="hidden" style="margin-top:.75rem;display:flex;flex-direction:column;gap:.6rem">
+          <input type="text" id="link-asset-name" placeholder="자산명 (예: 신한 적금)" />
+          <select id="link-asset-type">
+            <option value="deposit">예금/적금</option>
+            <option value="stock">주식/펀드</option>
+            <option value="insurance">보험</option>
+            <option value="other_asset">기타 자산</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="cancelModal">취소</button>
+        <button type="submit" class="btn-primary">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── 자산 추가/수정 모달 ── -->
+<div id="asset-modal-overlay" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="asset-modal-title">자산 추가</h3>
+      <button class="modal-close" id="closeAssetModal">✕</button>
+    </div>
+    <form id="asset-form">
+      <input type="hidden" id="asset-edit-id" />
+      <div class="form-group">
+        <label>날짜</label>
+        <input type="date" id="asset-date" required />
+      </div>
+      <div class="form-group">
+        <label>자산명</label>
+        <input type="text" id="asset-name" placeholder="예: 신한 정기적금" required />
+      </div>
+      <div class="form-group">
+        <label>유형</label>
+        <select id="asset-type" required>
+          <optgroup label="자산">
+            <option value="cash">현금</option>
+            <option value="deposit">예금/적금</option>
+            <option value="stock">주식/펀드</option>
+            <option value="real_estate">부동산</option>
+            <option value="insurance">보험</option>
+            <option value="other_asset">기타 자산</option>
+          </optgroup>
+          <optgroup label="부채">
+            <option value="loan">대출</option>
+            <option value="card_debt">카드 미결제</option>
+            <option value="other_debt">기타 부채</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>금액</label>
+        <div class="amt-wrap">
+          <input type="text" id="asset-amount" placeholder="0" required class="amt-input" />
+          <span class="amt-unit">원</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>메모</label>
+        <input type="text" id="asset-memo" placeholder="선택 사항" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="cancelAssetModal">취소</button>
+        <button type="submit" class="btn-primary">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── 카테고리 수정 모달 ── -->
+<div id="cat-modal-overlay" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>카테고리 수정</h3>
+      <button class="modal-close" id="closeCatModal">✕</button>
+    </div>
+    <form id="cat-edit-form">
+      <input type="hidden" id="cat-edit-id" />
+      <div class="form-group">
+        <label>이름</label>
+        <input type="text" id="cat-edit-name" required />
+      </div>
+      <div class="form-group">
+        <label>구분</label>
+        <select id="cat-edit-type">
+          <option value="expense">지출</option>
+          <option value="income">수입</option>
+          <option value="both">공통</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>색상</label>
+        <input type="color" id="cat-edit-color" />
+      </div>
+      <div class="form-group">
+        <label>상위 카테고리 (없으면 대분류)</label>
+        <select id="cat-edit-parent">
+          <option value="">없음 (대분류)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="cancelCatModal">취소</button>
+        <button type="submit" class="btn-primary">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
